@@ -247,6 +247,18 @@
       color: var(--text-muted);
     }
 
+    .savings-menu-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
     /* Theme & Auto-Backup Toggle Switch */
     .theme-switch-btn {
       display: inline-flex;
@@ -468,15 +480,9 @@
     /* Summary row */
     .summary {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 12px;
       margin-top: 14px;
-    }
-
-    @media (min-width: 540px) {
-      .summary {
-        grid-template-columns: repeat(4, 1fr);
-      }
     }
 
     .summary-box {
@@ -720,13 +726,13 @@
       background-color: #dc2626;
     }
 
-    /* List header with search, filter, and export */
+    /* List header with search and filters */
     .list-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       flex-wrap: wrap;
     }
 
@@ -752,11 +758,17 @@
       width: 165px;
     }
 
+    .list-limit-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
     /* Expense list */
     #expense-list {
       list-style: none;
       padding: 0;
-      margin: 12px 0 0 0;
+      margin: 8px 0 0 0;
     }
 
     #expense-list li {
@@ -906,7 +918,7 @@
         Warning: You have exceeded your monthly spending budget!
       </div>
 
-      <!-- Budget, Spending, Savings & Remaining Summary -->
+      <!-- Budget, Spending & Remaining Summary -->
       <div class="summary">
         <div class="summary-box">
           <div class="summary-label">Monthly Budget</div>
@@ -916,11 +928,6 @@
           <div class="summary-label">Total Spent</div>
           <div class="summary-value" id="spent-display">₹0</div>
           <div class="summary-sub">Excludes Savings</div>
-        </div>
-        <div class="summary-box">
-          <div class="summary-label">Total Saved</div>
-          <div class="summary-value savings-value" id="saved-display">₹0</div>
-          <div class="summary-sub">Savings category</div>
         </div>
         <div class="summary-box">
           <div class="summary-label">Remaining</div>
@@ -939,7 +946,7 @@
         </div>
       </div>
 
-      <!-- Add / Edit Daily Expense Section -->
+      <!-- Add / Edit Daily Entry Section -->
       <div class="section" id="expense-form-section">
         <h3 id="expense-form-title">1. Add Daily Entry</h3>
         <input type="text" id="expense-name" placeholder="What did you buy or save? (e.g. Lunch)">
@@ -952,17 +959,17 @@
         <button type="button" class="cancel-edit-btn" id="cancel-edit-btn">Cancel</button>
       </div>
 
-      <!-- Expense List -->
+      <!-- Latest 10 Entries List -->
       <div class="section">
         <div class="list-header">
-          <h3>2. Your Expenses &amp; Savings</h3>
+          <h3>2. Your Expenses</h3>
           <div class="list-controls">
             <input type="text" id="search-input" class="search-input" placeholder="Search item, cat, mode...">
             <select id="filter-category" aria-label="Filter by category"></select>
             <select id="filter-payment-mode" aria-label="Filter by payment mode"></select>
-            <button class="export-btn" id="export-csv-btn">Export CSV</button>
           </div>
         </div>
+        <div class="list-limit-note" id="expense-list-note">Showing latest 10 entries</div>
         <ul id="expense-list"></ul>
       </div>
     </div>
@@ -972,6 +979,18 @@
       <div class="menu-header">
         <h2>Menu &amp; Insights</h2>
         <button type="button" class="secondary-btn" id="back-to-home-btn">&lt;- Back to Tracker</button>
+      </div>
+
+      <!-- Savings Summary in Menu -->
+      <div class="section">
+        <h3>Savings Summary</h3>
+        <div class="savings-menu-card">
+          <div>
+            <div class="summary-label" id="menu-saved-label">Total Saved</div>
+            <div class="summary-sub">Tracked separately from Monthly Budget &amp; Total Spent</div>
+          </div>
+          <div class="summary-value savings-value" id="saved-display">₹0</div>
+        </div>
       </div>
 
       <!-- Monthly Budget Section -->
@@ -985,7 +1004,7 @@
       <!-- Daily Pace Summary -->
       <div class="section">
         <h3>Daily Spending Pace</h3>
-        <div class="summary" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 0;">
+        <div class="summary" style="margin-top: 0;">
           <div class="summary-box">
             <div class="summary-label">Avg Daily Spend</div>
             <div class="summary-value" id="avg-daily-display">₹0</div>
@@ -1027,14 +1046,15 @@
 
       <div class="section">
         <div class="menu-row">
-          <label>Backup &amp; Restore</label>
+          <label>Backup, Export &amp; Restore</label>
           <div class="menu-btn-group">
             <button type="button" class="secondary-btn" id="backup-btn">Backup JSON</button>
             <button type="button" class="secondary-btn" id="restore-btn">Restore JSON</button>
+            <button type="button" class="export-btn" id="export-csv-btn">Export CSV</button>
             <input type="file" id="restore-file-input" accept=".json,application/json" style="display: none;">
           </div>
         </div>
-        <p class="menu-helper">Save all months, budgets, and entries to a JSON file or restore from one.</p>
+        <p class="menu-helper">Export the selected month to CSV, save a JSON backup, or restore from JSON.</p>
       </div>
 
       <div class="section">
@@ -1127,6 +1147,7 @@
     const PAYMENT_MODES = ["UPI", "Cash", "Card", "Bank"];
     const ALLOWED_CURRENCIES = ["₹", "$", "€", "£"];
     const BACKUP_RETENTION_DAYS = 2;
+    const MAX_VISIBLE_EXPENSES = 10;
 
     function getCategoryMeta(name) {
       for (let i = 0; i < CATEGORY_META.length; i++) {
@@ -1305,6 +1326,7 @@
     const budgetAlert = document.getElementById("budget-alert");
     const budgetDisplay = document.getElementById("budget-display");
     const spentDisplay = document.getElementById("spent-display");
+    const menuSavedLabel = document.getElementById("menu-saved-label");
     const savedDisplay = document.getElementById("saved-display");
     const leftDisplay = document.getElementById("left-display");
     const avgDailyDisplay = document.getElementById("avg-daily-display");
@@ -1327,6 +1349,7 @@
     const searchInput = document.getElementById("search-input");
     const filterCategory = document.getElementById("filter-category");
     const filterPaymentMode = document.getElementById("filter-payment-mode");
+    const expenseListNote = document.getElementById("expense-list-note");
     const exportCsvBtn = document.getElementById("export-csv-btn");
     const expenseList = document.getElementById("expense-list");
 
@@ -1522,7 +1545,6 @@
       if (createdDay === null || todayDay === null) {
         return true;
       }
-      // Example: created 15.12.2026 -> valid 15, 16, 17; overwrites on 18 (+3 days)
       return (todayDay - createdDay) > BACKUP_RETENTION_DAYS;
     }
 
@@ -1813,6 +1835,7 @@
 
       monthDisplay.innerHTML = `${getCategoryIconSvg("receipt", "#6366f1")} ${selectedMonth}`;
       budgetSectionTitle.textContent = `Set Budget for ${selectedMonth}`;
+      menuSavedLabel.textContent = `Total Saved (${selectedMonth})`;
 
       if (activeBudget === 0 && prevMonthBudget > 0) {
         copyPrevBudgetBtn.style.display = "inline-block";
@@ -1826,7 +1849,6 @@
       const selectedCategoryFilter = filterCategory.value;
       const selectedModeFilter = filterPaymentMode.value;
       const searchQuery = searchInput.value.trim().toLowerCase();
-      let shownCount = 0;
 
       const categoryTotals = {};
       for (let i = 0; i < CATEGORIES.length; i++) {
@@ -1834,8 +1856,7 @@
       }
 
       const dailyTotals = {};
-
-      expenseList.innerHTML = "";
+      const matchingEntries = [];
 
       for (let i = 0; i < expenses.length; i++) {
         const item = expenses[i];
@@ -1868,11 +1889,51 @@
           mode.toLowerCase().includes(searchQuery);
 
         if (matchesCategory && matchesMode && matchesSearch) {
-          shownCount++;
+          matchingEntries.push({
+            index: i,
+            item: item,
+            mode: mode
+          });
+        }
+      }
+
+      // Sort latest first: newer date first, then later entry in array first
+      matchingEntries.sort(function (a, b) {
+        if (a.item.date !== b.item.date) {
+          return b.item.date.localeCompare(a.item.date);
+        }
+        return b.index - a.index;
+      });
+
+      const totalMatched = matchingEntries.length;
+      const visibleEntries = matchingEntries.slice(0, MAX_VISIBLE_EXPENSES);
+
+      expenseList.innerHTML = "";
+
+      if (totalMatched === 0) {
+        expenseListNote.textContent = `Showing latest ${MAX_VISIBLE_EXPENSES} entries`;
+        expenseList.innerHTML = `
+          <div class="empty-state">
+            ${getCategoryIconSvg("piggy", "currentColor")}
+            <div>No matching entries found for ${selectedMonth}.</div>
+          </div>
+        `;
+      } else {
+        if (totalMatched > MAX_VISIBLE_EXPENSES) {
+          expenseListNote.textContent = `Showing latest ${MAX_VISIBLE_EXPENSES} of ${totalMatched} entries in ${selectedMonth}`;
+        } else {
+          expenseListNote.textContent = `Showing ${totalMatched} latest ${totalMatched === 1 ? "entry" : "entries"} in ${selectedMonth}`;
+        }
+
+        for (let j = 0; j < visibleEntries.length; j++) {
+          const entryObj = visibleEntries[j];
+          const item = entryObj.item;
+          const origIndex = entryObj.index;
+          const mode = entryObj.mode;
           const meta = getCategoryMeta(item.category);
 
           const li = document.createElement("li");
-          if (i === editingIndex) {
+          if (origIndex === editingIndex) {
             li.className = "editing-row";
           }
           li.innerHTML = `
@@ -1886,21 +1947,12 @@
             </div>
             <div class="expense-right">
               <strong>${formatMoney(item.amount)}</strong>
-              <button class="edit-btn" onclick="startEditExpense(${i})">Edit</button>
-              <button class="delete-btn" onclick="deleteExpense(${i})">Delete</button>
+              <button class="edit-btn" onclick="startEditExpense(${origIndex})">Edit</button>
+              <button class="delete-btn" onclick="deleteExpense(${origIndex})">Delete</button>
             </div>
           `;
           expenseList.appendChild(li);
         }
-      }
-
-      if (shownCount === 0) {
-        expenseList.innerHTML = `
-          <div class="empty-state">
-            ${getCategoryIconSvg("piggy", "currentColor")}
-            <div>No matching entries found for ${selectedMonth}.</div>
-          </div>
-        `;
       }
 
       renderDailySpendingChart(dailyTotals);
