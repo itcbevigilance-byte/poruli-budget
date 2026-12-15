@@ -247,7 +247,7 @@
       color: var(--text-muted);
     }
 
-    /* Theme Toggle Switch */
+    /* Theme & Auto-Backup Toggle Switch */
     .theme-switch-btn {
       display: inline-flex;
       align-items: center;
@@ -276,7 +276,7 @@
       flex-shrink: 0;
     }
 
-    .theme-switch-btn.is-dark .switch-pill {
+    .theme-switch-btn.is-on .switch-pill {
       background-color: var(--primary);
     }
 
@@ -291,7 +291,7 @@
       transition: transform 0.2s ease;
     }
 
-    .theme-switch-btn.is-dark .switch-knob {
+    .theme-switch-btn.is-on .switch-knob {
       transform: translateX(16px);
     }
 
@@ -468,9 +468,15 @@
     /* Summary row */
     .summary {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(2, 1fr);
       gap: 12px;
       margin-top: 14px;
+    }
+
+    @media (min-width: 540px) {
+      .summary {
+        grid-template-columns: repeat(4, 1fr);
+      }
     }
 
     .summary-box {
@@ -497,6 +503,10 @@
       font-weight: 700;
       margin-top: 4px;
       color: var(--text-main);
+    }
+
+    .savings-value {
+      color: var(--teal);
     }
 
     .summary-sub {
@@ -739,7 +749,7 @@
     }
 
     .search-input {
-      width: 170px;
+      width: 165px;
     }
 
     /* Expense list */
@@ -827,6 +837,17 @@
       font-weight: 600;
     }
 
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--secondary-bg);
+      color: var(--secondary-text);
+    }
+
     .cat-icon {
       width: 15px;
       height: 15px;
@@ -882,10 +903,10 @@
 
       <!-- Over-budget Warning -->
       <div class="alert-banner" id="budget-alert">
-        Warning: You have exceeded your monthly budget!
+        Warning: You have exceeded your monthly spending budget!
       </div>
 
-      <!-- Budget & Totals Summary -->
+      <!-- Budget, Spending, Savings & Remaining Summary -->
       <div class="summary">
         <div class="summary-box">
           <div class="summary-label">Monthly Budget</div>
@@ -894,6 +915,12 @@
         <div class="summary-box">
           <div class="summary-label">Total Spent</div>
           <div class="summary-value" id="spent-display">₹0</div>
+          <div class="summary-sub">Excludes Savings</div>
+        </div>
+        <div class="summary-box">
+          <div class="summary-label">Total Saved</div>
+          <div class="summary-value savings-value" id="saved-display">₹0</div>
+          <div class="summary-sub">Savings category</div>
         </div>
         <div class="summary-box">
           <div class="summary-label">Remaining</div>
@@ -904,7 +931,7 @@
       <!-- Budget Progress Bar -->
       <div class="progress-wrapper">
         <div class="progress-meta">
-          <span>Budget Used</span>
+          <span>Spending Budget Used</span>
           <span id="progress-text">0% (Set a budget to track progress)</span>
         </div>
         <div class="progress-track">
@@ -914,24 +941,25 @@
 
       <!-- Add / Edit Daily Expense Section -->
       <div class="section" id="expense-form-section">
-        <h3 id="expense-form-title">1. Add Daily Expense</h3>
-        <input type="text" id="expense-name" placeholder="What did you buy? (e.g. Lunch)">
+        <h3 id="expense-form-title">1. Add Daily Entry</h3>
+        <input type="text" id="expense-name" placeholder="What did you buy or save? (e.g. Lunch)">
         <input type="number" id="expense-amount" placeholder="Amount (e.g. 250)">
         <input type="date" id="expense-date">
-
         <select id="expense-category" aria-label="Expense category"></select>
+        <select id="expense-payment-mode" aria-label="Payment mode"></select>
 
-        <button id="add-expense-btn">Add Expense</button>
+        <button id="add-expense-btn">Add Entry</button>
         <button type="button" class="cancel-edit-btn" id="cancel-edit-btn">Cancel</button>
       </div>
 
       <!-- Expense List -->
       <div class="section">
         <div class="list-header">
-          <h3>2. Your Expenses</h3>
+          <h3>2. Your Expenses &amp; Savings</h3>
           <div class="list-controls">
-            <input type="text" id="search-input" class="search-input" placeholder="Search item or category...">
+            <input type="text" id="search-input" class="search-input" placeholder="Search item, cat, mode...">
             <select id="filter-category" aria-label="Filter by category"></select>
+            <select id="filter-payment-mode" aria-label="Filter by payment mode"></select>
             <button class="export-btn" id="export-csv-btn">Export CSV</button>
           </div>
         </div>
@@ -956,8 +984,8 @@
 
       <!-- Daily Pace Summary -->
       <div class="section">
-        <h3>Daily Pace</h3>
-        <div class="summary" style="margin-top: 0;">
+        <h3>Daily Spending Pace</h3>
+        <div class="summary" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 0;">
           <div class="summary-box">
             <div class="summary-label">Avg Daily Spend</div>
             <div class="summary-value" id="avg-daily-display">₹0</div>
@@ -994,7 +1022,7 @@
             <option value="£">£ GBP</option>
           </select>
         </div>
-        <p class="menu-helper">Updates symbols across your budgets, expenses, and category totals.</p>
+        <p class="menu-helper">Updates symbols across your budgets, expenses, savings, and category totals.</p>
       </div>
 
       <div class="section">
@@ -1006,7 +1034,20 @@
             <input type="file" id="restore-file-input" accept=".json,application/json" style="display: none;">
           </div>
         </div>
-        <p class="menu-helper">Save all months, budgets, and expenses to a JSON file or restore from one.</p>
+        <p class="menu-helper">Save all months, budgets, and entries to a JSON file or restore from one.</p>
+      </div>
+
+      <div class="section">
+        <div class="menu-row">
+          <label for="auto-backup-btn">Rolling 2-Day Auto Backup</label>
+          <button type="button" class="theme-switch-btn is-on" id="auto-backup-btn" aria-pressed="true">
+            <span id="auto-backup-label">Auto Backup: On</span>
+            <span class="switch-pill" aria-hidden="true">
+              <span class="switch-knob"></span>
+            </span>
+          </button>
+        </div>
+        <p class="menu-helper" id="auto-backup-status">Keeps a 2-day backup window on poruli-auto-backup.json and overwrites starting day 3.</p>
       </div>
 
       <div class="section">
@@ -1014,7 +1055,7 @@
         <div class="daily-chart-card">
           <div class="daily-chart-meta">
             <span id="daily-peak-note">Peak day: —</span>
-            <span>Hover a bar for daily total</span>
+            <span>Hover a bar for daily total (excludes Savings)</span>
           </div>
           <div class="daily-chart-scroll">
             <div class="daily-bars-row" id="daily-spending-chart"></div>
@@ -1023,7 +1064,7 @@
       </div>
 
       <div class="section">
-        <h3 id="menu-category-heading">Spending by Category</h3>
+        <h3 id="menu-category-heading">Spending &amp; Savings by Category</h3>
         <div class="chart-card" id="category-chart-card">
           <div class="donut-wrap">
             <svg id="category-donut-svg" width="136" height="136" viewBox="0 0 136 136"></svg>
@@ -1083,7 +1124,9 @@
     ];
 
     const CATEGORIES = CATEGORY_META.map(function (c) { return c.name; });
+    const PAYMENT_MODES = ["UPI", "Cash", "Card", "Bank"];
     const ALLOWED_CURRENCIES = ["₹", "$", "€", "£"];
+    const BACKUP_RETENTION_DAYS = 2;
 
     function getCategoryMeta(name) {
       for (let i = 0; i < CATEGORY_META.length; i++) {
@@ -1128,6 +1171,34 @@
       return `${year}-${month}-${day}`;
     }
 
+    function parseIsoDateToDayNumber(isoDate) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || "").trim());
+      if (!match) {
+        return null;
+      }
+      return Math.floor(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86400000);
+    }
+
+    function formatDotDate(isoDate) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || "").trim());
+      if (!match) {
+        return String(isoDate || "");
+      }
+      return `${match[3]}.${match[2]}.${match[1]}`;
+    }
+
+    function addDaysToIsoDate(isoDate, daysToAdd) {
+      const dayNum = parseIsoDateToDayNumber(isoDate);
+      if (dayNum === null) {
+        return String(isoDate || "");
+      }
+      const moved = new Date((dayNum + daysToAdd) * 86400000);
+      const y = moved.getUTCFullYear();
+      const m = String(moved.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(moved.getUTCDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
     const todayStr = getTodayDate();
     const currentMonthStr = todayStr.slice(0, 7);
     const currentDayNum = Number(todayStr.slice(8, 10));
@@ -1136,11 +1207,14 @@
     let editingIndex = -1;
 
     let isDarkMode = localStorage.getItem("myBudgetApp_darkMode") === "true";
+    let autoBackupEnabled = localStorage.getItem("myBudgetApp_autoBackup") !== "false";
+    let backupCreatedDate = localStorage.getItem("myBudgetApp_backupCreatedDate") || "";
     let currency = localStorage.getItem("myBudgetApp_currency") || "₹";
     let monthlyBudgets = JSON.parse(localStorage.getItem("myBudgetApp_budgets")) || {};
     let expenses = JSON.parse(localStorage.getItem("myBudgetApp_expenses")) || [];
 
     localStorage.removeItem("myBudgetApp_categoryCaps");
+    localStorage.removeItem("myBudgetApp_lastAutoBackupDate");
 
     const legacyBudget = Number(localStorage.getItem("myBudgetApp_budget")) || 0;
     if (legacyBudget > 0 && Object.keys(monthlyBudgets).length === 0) {
@@ -1167,11 +1241,13 @@
           ? entry.date.trim()
           : `${selectedMonth}-01`;
         const category = CATEGORIES.indexOf(entry.category) !== -1 ? entry.category : "Other";
+        const paymentMode = PAYMENT_MODES.indexOf(entry.paymentMode) !== -1 ? entry.paymentMode : "UPI";
         cleaned.push({
           name: name,
           amount: amount,
           date: rawDate,
-          category: category
+          category: category,
+          paymentMode: paymentMode
         });
       }
       return cleaned;
@@ -1202,6 +1278,9 @@
     const backToHomeBtn = document.getElementById("back-to-home-btn");
     const darkModeBtn = document.getElementById("dark-mode-btn");
     const themeModeLabel = document.getElementById("theme-mode-label");
+    const autoBackupBtn = document.getElementById("auto-backup-btn");
+    const autoBackupLabel = document.getElementById("auto-backup-label");
+    const autoBackupStatus = document.getElementById("auto-backup-status");
     const menuDailyHeading = document.getElementById("menu-daily-heading");
     const dailyPeakNote = document.getElementById("daily-peak-note");
     const dailySpendingChart = document.getElementById("daily-spending-chart");
@@ -1226,6 +1305,7 @@
     const budgetAlert = document.getElementById("budget-alert");
     const budgetDisplay = document.getElementById("budget-display");
     const spentDisplay = document.getElementById("spent-display");
+    const savedDisplay = document.getElementById("saved-display");
     const leftDisplay = document.getElementById("left-display");
     const avgDailyDisplay = document.getElementById("avg-daily-display");
     const safeDailyDisplay = document.getElementById("safe-daily-display");
@@ -1241,16 +1321,18 @@
     const expenseAmount = document.getElementById("expense-amount");
     const expenseDate = document.getElementById("expense-date");
     const expenseCategory = document.getElementById("expense-category");
+    const expensePaymentMode = document.getElementById("expense-payment-mode");
     const addExpenseBtn = document.getElementById("add-expense-btn");
     const cancelEditBtn = document.getElementById("cancel-edit-btn");
     const searchInput = document.getElementById("search-input");
     const filterCategory = document.getElementById("filter-category");
+    const filterPaymentMode = document.getElementById("filter-payment-mode");
     const exportCsvBtn = document.getElementById("export-csv-btn");
     const expenseList = document.getElementById("expense-list");
 
     function applyTheme() {
       document.body.classList.toggle("dark-mode", isDarkMode);
-      darkModeBtn.classList.toggle("is-dark", isDarkMode);
+      darkModeBtn.classList.toggle("is-on", isDarkMode);
       darkModeBtn.setAttribute("aria-pressed", String(isDarkMode));
       themeModeLabel.textContent = isDarkMode ? "Dark Mode" : "Light Mode";
     }
@@ -1262,6 +1344,31 @@
     });
 
     applyTheme();
+
+    function updateAutoBackupUi() {
+      autoBackupBtn.classList.toggle("is-on", autoBackupEnabled);
+      autoBackupBtn.setAttribute("aria-pressed", String(autoBackupEnabled));
+      autoBackupLabel.textContent = autoBackupEnabled ? "Auto Backup: On" : "Auto Backup: Off";
+      if (!autoBackupEnabled) {
+        autoBackupStatus.textContent = "Rolling auto backup is off. Use Backup JSON anytime for a manual snapshot.";
+      } else if (backupCreatedDate) {
+        const validThrough = addDaysToIsoDate(backupCreatedDate, BACKUP_RETENTION_DAYS);
+        autoBackupStatus.textContent = `Active backup created ${formatDotDate(backupCreatedDate)} (valid through ${formatDotDate(validThrough)}; overwrites on ${formatDotDate(addDaysToIsoDate(validThrough, 1))} to poruli-auto-backup.json).`;
+      } else {
+        autoBackupStatus.textContent = "Keeps a 2-day backup window on poruli-auto-backup.json and overwrites starting day 3.";
+      }
+    }
+
+    autoBackupBtn.addEventListener("click", function () {
+      autoBackupEnabled = !autoBackupEnabled;
+      localStorage.setItem("myBudgetApp_autoBackup", String(autoBackupEnabled));
+      updateAutoBackupUi();
+      if (autoBackupEnabled) {
+        runRollingAutoBackup(true);
+      }
+    });
+
+    updateAutoBackupUi();
 
     function showScreen(screenName) {
       if (screenName === "menu") {
@@ -1282,7 +1389,7 @@
       showScreen("home");
     });
 
-    function populateCategoryDropdowns() {
+    function populateDropdowns() {
       expenseCategory.innerHTML = "";
       filterCategory.innerHTML = `<option value="All">All Categories</option>`;
 
@@ -1291,9 +1398,18 @@
         expenseCategory.innerHTML += `<option value="${meta.name}">${meta.name}</option>`;
         filterCategory.innerHTML += `<option value="${meta.name}">${meta.name}</option>`;
       }
+
+      expensePaymentMode.innerHTML = "";
+      filterPaymentMode.innerHTML = `<option value="All">All Modes</option>`;
+
+      for (let i = 0; i < PAYMENT_MODES.length; i++) {
+        const mode = PAYMENT_MODES[i];
+        expensePaymentMode.innerHTML += `<option value="${mode}">${mode}</option>`;
+        filterPaymentMode.innerHTML += `<option value="${mode}">${mode}</option>`;
+      }
     }
 
-    populateCategoryDropdowns();
+    populateDropdowns();
 
     currencySelect.value = currency;
     expenseDate.value = todayStr;
@@ -1325,13 +1441,14 @@
 
     function exitEditMode() {
       editingIndex = -1;
-      expenseFormTitle.textContent = "1. Add Daily Expense";
-      addExpenseBtn.textContent = "Add Expense";
+      expenseFormTitle.textContent = "1. Add Daily Entry";
+      addExpenseBtn.textContent = "Add Entry";
       cancelEditBtn.style.display = "none";
       expenseName.value = "";
       expenseAmount.value = "";
       expenseDate.value = getTodayDate();
       expenseCategory.value = CATEGORIES[0];
+      expensePaymentMode.value = PAYMENT_MODES[0];
     }
 
     function startEditExpense(index) {
@@ -1342,14 +1459,15 @@
 
       showScreen("home");
       editingIndex = index;
-      expenseFormTitle.textContent = "1. Edit Daily Expense";
-      addExpenseBtn.textContent = "Update Expense";
+      expenseFormTitle.textContent = "1. Edit Daily Entry";
+      addExpenseBtn.textContent = "Update Entry";
       cancelEditBtn.style.display = "inline-block";
 
       expenseName.value = item.name;
       expenseAmount.value = item.amount;
       expenseDate.value = item.date;
       expenseCategory.value = item.category;
+      expensePaymentMode.value = item.paymentMode || "UPI";
 
       expenseFormSection.scrollIntoView({ behavior: "smooth" });
       expenseName.focus();
@@ -1370,10 +1488,12 @@
       localStorage.setItem("myBudgetApp_expenses", JSON.stringify(expenses));
     }
 
-    function downloadJsonBackup() {
+    function triggerJsonDownload(filename, backupDateIso) {
       const payload = {
         app: "Poruli",
-        version: 1,
+        version: 2,
+        backupDate: backupDateIso,
+        retentionDays: BACKUP_RETENTION_DAYS,
         exportedAt: new Date().toISOString(),
         currency: currency,
         monthlyBudgets: monthlyBudgets,
@@ -1385,11 +1505,53 @@
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `poruli-backup-${todayStr}.json`;
+      link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
+    }
+
+    function hasAnySavedData() {
+      return expenses.length > 0 || Object.keys(monthlyBudgets).length > 0;
+    }
+
+    function isBackupExpired(createdIso, todayIso) {
+      const createdDay = parseIsoDateToDayNumber(createdIso);
+      const todayDay = parseIsoDateToDayNumber(todayIso);
+      if (createdDay === null || todayDay === null) {
+        return true;
+      }
+      // Example: created 15.12.2026 -> valid 15, 16, 17; overwrites on 18 (+3 days)
+      return (todayDay - createdDay) > BACKUP_RETENTION_DAYS;
+    }
+
+    function runRollingAutoBackup(forceOverwrite) {
+      const today = getTodayDate();
+      if (!autoBackupEnabled || !hasAnySavedData()) {
+        updateAutoBackupUi();
+        return;
+      }
+
+      const shouldOverwrite =
+        forceOverwrite ||
+        !backupCreatedDate ||
+        isBackupExpired(backupCreatedDate, today);
+
+      if (!shouldOverwrite) {
+        updateAutoBackupUi();
+        return;
+      }
+
+      backupCreatedDate = today;
+      localStorage.setItem("myBudgetApp_backupCreatedDate", backupCreatedDate);
+      triggerJsonDownload("poruli-auto-backup.json", backupCreatedDate);
+      updateAutoBackupUi();
+    }
+
+    function downloadJsonBackup() {
+      const today = getTodayDate();
+      triggerJsonDownload(`poruli-backup-${today}.json`, today);
     }
 
     function restoreFromJsonText(rawText) {
@@ -1417,7 +1579,7 @@
       }
 
       const confirmed = confirm(
-        `Restore ${restoredExpenses.length} expense(s) and replace your current saved data?`
+        `Restore ${restoredExpenses.length} entry/entries and replace your current saved data?`
       );
       if (!confirmed) {
         return;
@@ -1454,13 +1616,14 @@
         return item.date.startsWith(selectedMonth);
       });
 
-      const rows = [["Date", "Description", "Category", "Amount"]];
+      const rows = [["Date", "Description", "Category", "Payment Mode", "Amount"]];
       for (let i = 0; i < monthExpenses.length; i++) {
         const item = monthExpenses[i];
         rows.push([
           escapeCsv(item.date),
           escapeCsv(item.name),
           escapeCsv(item.category),
+          escapeCsv(item.paymentMode || "UPI"),
           escapeCsv(item.amount)
         ]);
       }
@@ -1473,7 +1636,7 @@
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `poruli-expenses-${selectedMonth}.csv`;
+      link.download = `poruli-entries-${selectedMonth}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -1492,7 +1655,7 @@
       const clampedWidth = Math.min(Math.max(rawPercent, 0), 100);
 
       progressFill.style.width = `${clampedWidth}%`;
-      progressText.textContent = `${rawPercent}% used (${formatMoney(totalSpent)} of ${formatMoney(activeBudget)})`;
+      progressText.textContent = `${rawPercent}% used (${formatMoney(totalSpent)} spent of ${formatMoney(activeBudget)})`;
 
       if (rawPercent >= 100) {
         progressFill.style.background = "linear-gradient(90deg, #dc2626, #f97316)";
@@ -1570,18 +1733,18 @@
       }
     }
 
-    function renderCategoryDonut(categoryTotals, totalSpent) {
+    function renderCategoryDonut(categoryTotals, totalCombined) {
       const radius = 48;
       const circumference = 2 * Math.PI * radius;
       const cx = 68;
       const cy = 68;
       const emptyStroke = isDarkMode ? "#334155" : "#e2e8f0";
 
-      donutTotalLabel.textContent = formatMoney(totalSpent);
+      donutTotalLabel.textContent = formatMoney(totalCombined);
 
-      if (totalSpent <= 0) {
+      if (totalCombined <= 0) {
         categoryDonutSvg.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${emptyStroke}" stroke-width="16"></circle>`;
-        categoryLegend.innerHTML = `<div class="legend-item" style="grid-column: 1 / -1; color: var(--text-muted);">No expenses logged this month yet.</div>`;
+        categoryLegend.innerHTML = `<div class="legend-item" style="grid-column: 1 / -1; color: var(--text-muted);">No entries logged this month yet.</div>`;
         return;
       }
 
@@ -1595,7 +1758,7 @@
         if (amt <= 0) {
           continue;
         }
-        const share = amt / totalSpent;
+        const share = amt / totalCombined;
         const dashLen = share * circumference;
         const dashOffset = -offsetAccum * circumference;
         const pct = Math.round(share * 100);
@@ -1610,9 +1773,9 @@
       categoryLegend.innerHTML = legendHtml;
     }
 
-    function renderCategoryCards(categoryTotals, totalSpent) {
-      menuCategoryHeading.innerHTML = `${getCategoryIconSvg("receipt", "#6366f1")} Spending by Category (${selectedMonth})`;
-      renderCategoryDonut(categoryTotals, totalSpent);
+    function renderCategoryCards(categoryTotals, totalCombined) {
+      menuCategoryHeading.innerHTML = `${getCategoryIconSvg("receipt", "#6366f1")} Spending &amp; Savings by Category (${selectedMonth})`;
+      renderCategoryDonut(categoryTotals, totalCombined);
 
       let maxCategoryAmount = 0;
       for (let i = 0; i < CATEGORY_META.length; i++) {
@@ -1659,7 +1822,9 @@
       }
 
       let totalSpent = 0;
-      const selectedFilter = filterCategory.value;
+      let totalSaved = 0;
+      const selectedCategoryFilter = filterCategory.value;
+      const selectedModeFilter = filterPaymentMode.value;
       const searchQuery = searchInput.value.trim().toLowerCase();
       let shownCount = 0;
 
@@ -1679,23 +1844,30 @@
           continue;
         }
 
-        totalSpent = totalSpent + item.amount;
+        const mode = item.paymentMode || "UPI";
 
-        const dayNum = Number(item.date.slice(8, 10));
-        if (dayNum >= 1 && dayNum <= 31) {
-          dailyTotals[dayNum] = (dailyTotals[dayNum] || 0) + item.amount;
+        if (item.category === "Savings") {
+          totalSaved = totalSaved + item.amount;
+        } else {
+          totalSpent = totalSpent + item.amount;
+          const dayNum = Number(item.date.slice(8, 10));
+          if (dayNum >= 1 && dayNum <= 31) {
+            dailyTotals[dayNum] = (dailyTotals[dayNum] || 0) + item.amount;
+          }
         }
 
         const catKey = categoryTotals[item.category] !== undefined ? item.category : "Other";
         categoryTotals[catKey] = categoryTotals[catKey] + item.amount;
 
-        const matchesCategory = selectedFilter === "All" || item.category === selectedFilter;
+        const matchesCategory = selectedCategoryFilter === "All" || item.category === selectedCategoryFilter;
+        const matchesMode = selectedModeFilter === "All" || mode === selectedModeFilter;
         const matchesSearch =
           searchQuery === "" ||
           item.name.toLowerCase().includes(searchQuery) ||
-          item.category.toLowerCase().includes(searchQuery);
+          item.category.toLowerCase().includes(searchQuery) ||
+          mode.toLowerCase().includes(searchQuery);
 
-        if (matchesCategory && matchesSearch) {
+        if (matchesCategory && matchesMode && matchesSearch) {
           shownCount++;
           const meta = getCategoryMeta(item.category);
 
@@ -1708,6 +1880,7 @@
               <div class="expense-title-row">
                 <strong>${item.name}</strong>
                 <span class="badge" style="background:${meta.bg};color:${meta.text};">${getCategoryIconSvg(meta.icon, meta.text)}${item.category}</span>
+                <span class="mode-badge">${mode}</span>
               </div>
               <span class="expense-date">${item.date}</span>
             </div>
@@ -1725,17 +1898,18 @@
         expenseList.innerHTML = `
           <div class="empty-state">
             ${getCategoryIconSvg("piggy", "currentColor")}
-            <div>No matching expenses found for ${selectedMonth}.</div>
+            <div>No matching entries found for ${selectedMonth}.</div>
           </div>
         `;
       }
 
       renderDailySpendingChart(dailyTotals);
-      renderCategoryCards(categoryTotals, totalSpent);
+      renderCategoryCards(categoryTotals, totalSpent + totalSaved);
 
       const remaining = activeBudget - totalSpent;
       budgetDisplay.textContent = formatMoney(activeBudget);
       spentDisplay.textContent = formatMoney(totalSpent);
+      savedDisplay.textContent = formatMoney(totalSaved);
       leftDisplay.textContent = formatMoney(remaining);
 
       updateDailyMetrics(activeBudget, totalSpent, remaining);
@@ -1806,6 +1980,7 @@
       const amount = Number(expenseAmount.value);
       const date = expenseDate.value || getTodayDate();
       const category = expenseCategory.value;
+      const paymentMode = expensePaymentMode.value || "UPI";
 
       if (name === "" || amount <= 0) {
         return;
@@ -1815,7 +1990,8 @@
         name: name,
         amount: amount,
         date: date,
-        category: category
+        category: category,
+        paymentMode: paymentMode
       };
 
       if (editingIndex !== -1) {
@@ -1845,12 +2021,16 @@
       renderApp();
     });
 
+    filterPaymentMode.addEventListener("change", function () {
+      renderApp();
+    });
+
     exportCsvBtn.addEventListener("click", function () {
       exportMonthToCsv();
     });
 
     resetBtn.addEventListener("click", function () {
-      const confirmed = confirm("Clear all monthly budgets and saved expenses?");
+      const confirmed = confirm("Clear all monthly budgets and saved entries?");
       if (confirmed) {
         exitEditMode();
         monthlyBudgets = {};
@@ -1864,6 +2044,7 @@
     });
 
     renderApp();
+    runRollingAutoBackup(false);
   </script>
 
 </body>
